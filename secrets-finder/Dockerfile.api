@@ -1,0 +1,56 @@
+# Secrets Finder API Dockerfile
+FROM python:3.11-slim
+
+# Установка метаданных
+LABEL maintainer="Secrets Finder Team"
+LABEL version="1.0.0"
+LABEL description="Secrets Finder API Server"
+
+# Установка системных зависимостей
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    git \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Создание пользователя с домашней директорией
+RUN groupadd -r secretsfinder && useradd -r -g secretsfinder -m -d /home/secretsfinder secretsfinder
+
+# Установка рабочих директорий
+WORKDIR /app
+
+# Копирование файла с зависимостями
+COPY requirements.txt .
+
+# Установка Python зависимостей
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Копирование исходного кода
+COPY src/ ./src/
+COPY config/ ./config/
+
+# Создание необходимых директорий
+RUN mkdir -p /data /logs /reports /home/secretsfinder/.bitcoinlib /app/data/bitcoinlib && \
+    chown -R secretsfinder:secretsfinder /app /data /logs /reports /home/secretsfinder
+
+# Переключение на пользователя
+USER secretsfinder
+
+# Установка переменных окружения
+ENV PYTHONPATH=/app
+ENV PYTHONUNBUFFERED=1
+ENV BCL_DATABASE_DIR=/app/data/bitcoinlib
+
+# Открытие портов
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+# Команда по умолчанию (будет переопределена в docker-compose)
+CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+

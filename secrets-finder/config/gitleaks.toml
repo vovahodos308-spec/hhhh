@@ -1,0 +1,146 @@
+# Gitleaks configuration for Secrets Finder
+# Optimized for detecting PII/PCI data and cryptocurrency secrets
+
+title = "Secrets Finder Gitleaks Configuration"
+
+[extend]
+# Extend default gitleaks config
+useDefault = true
+
+# Custom rules for Secrets Finder
+[[rules]]
+description = "Ethereum Private Key (64 hex characters)"
+id = "ethereum-private-key"
+regex = '''(?:0x)?[a-fA-F0-9]{64}'''
+keywords = ["private", "key", "eth", "ethereum"]
+severity = "critical"
+
+[[rules]]
+description = "Bitcoin Private Key (WIF format)"
+id = "bitcoin-private-key-wif"
+regex = '''[5KL][1-9A-HJ-NP-Za-km-z]{50,51}'''
+keywords = ["private", "key", "btc", "bitcoin"]
+severity = "critical"
+
+[[rules]]
+description = "Solana Private Key (base58)"
+id = "solana-private-key"
+regex = '''[1-9A-HJ-NP-Za-km-z]{88}'''
+keywords = ["private", "key", "sol", "solana"]
+severity = "critical"
+
+[[rules]]
+description = "BIP39 Mnemonic Phrase (12 or 24 words)"
+id = "bip39-mnemonic"
+regex = '''(?:[a-zA-Z]+\s+){11,23}[a-zA-Z]+'''
+entropy = 3.5
+keywords = ["mnemonic", "seed", "phrase", "recovery", "wallet"]
+severity = "critical"
+
+[[rules]]
+description = "Credit Card Number (Visa/MasterCard/Amex)"
+id = "credit-card-number"
+regex = '''\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|3[0-9]{13}|6(?:011|5[0-9]{2})[0-9]{12})\b'''
+keywords = ["card", "visa", "mastercard", "amex"]
+severity = "high"
+
+[[rules]]
+description = "Credit Card CVV"
+id = "credit-card-cvv"
+regex = '''\b(?:cvv|cvc|cid)\s*[:=]?\s*[0-9]{3,4}\b'''
+keywords = ["cvv", "cvc", "cid", "card"]
+severity = "critical"
+
+[[rules]]
+description = "Social Security Number (US)"
+id = "ssn"
+regex = '''\b\d{3}-\d{2}-\d{4}\b'''
+keywords = ["ssn", "social", "security"]
+severity = "high"
+
+[[rules]]
+description = "Russian INN"
+id = "russian-inn"
+regex = '''\b(?:[0-9]{10}|[0-9]{12})\b'''
+keywords = ["inn", "инн", "налог"]
+severity = "medium"
+
+[[rules]]
+description = "Russian SNILS"
+id = "russian-snils"
+regex = '''\b\d{3}-\d{3}-\d{3}\s\d{2}\b'''
+keywords = ["snils", "снилс", "пенсионный"]
+severity = "high"
+
+[[rules]]
+description = "IBAN Bank Account"
+id = "iban"
+regex = '''\b[A-Z]{2}[0-9]{2}[A-Z0-9]{4}[0-9]{7}([A-Z0-9]?){0,16}\b'''
+keywords = ["iban", "account", "bank"]
+severity = "high"
+
+[[rules]]
+description = "SWIFT Code"
+id = "swift-code"
+regex = '''\b[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?\b'''
+keywords = ["swift", "bic", "bank"]
+severity = "medium"
+
+[[rules]]
+description = "SSH Private Key"
+id = "ssh-private-key"
+regex = '''-----BEGIN [A-Z ]+ PRIVATE KEY-----'''
+keywords = ["private", "key", "ssh", "rsa"]
+severity = "high"
+
+[[rules]]
+description = "JWT Token"
+id = "jwt-token"
+regex = '''\beyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\b'''
+keywords = ["jwt", "token", "bearer"]
+severity = "medium"
+
+[[rules]]
+description = "High Entropy String"
+id = "high-entropy-string"
+regex = '''\b[A-Za-z0-9+/]{20,}\b'''
+entropy = 4.5
+keywords = ["secret", "key", "token", "password"]
+severity = "medium"
+
+# Allowlist for false positives
+[allowlist]
+description = "Global allowlist"
+paths = [
+    '''node_modules''',
+    '''vendor''',
+    '''.git''',
+    '''test''',
+    '''tests''',
+    '''spec''',
+    '''example''',
+    '''examples''',
+    '''demo''',
+    '''sample'''
+]
+
+# Regex patterns to ignore
+regexes = [
+    '''test''',
+    '''demo''',
+    '''example''',
+    '''sample''',
+    '''dummy''',
+    '''placeholder''',
+    '''xxx''',
+    '''yyy''',
+    '''zzz'''
+]
+
+# File extensions to ignore
+fileExtensions = [
+    "log",
+    "tmp",
+    "bak",
+    "old"
+]

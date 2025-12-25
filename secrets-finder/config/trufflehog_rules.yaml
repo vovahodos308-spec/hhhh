@@ -1,0 +1,328 @@
+# TruffleHog rules configuration for Secrets Finder
+# Optimized for cryptocurrency secrets and PII/PCI data detection
+
+rules:
+  # Ethereum Private Keys
+  - id: ethereum-private-key
+    name: Ethereum Private Key
+    description: Detects Ethereum private keys (64 hex characters)
+    severity: critical
+    type: regex
+    pattern: |
+      (?:0x)?[a-fA-F0-9]{64}
+    tags:
+      - crypto
+      - ethereum
+      - private-key
+    entropy: 4.0
+    verification:
+      type: ethereum
+      action: validate-balance
+
+  # Bitcoin Private Keys (WIF)
+  - id: bitcoin-private-key-wif
+    name: Bitcoin Private Key (WIF)
+    description: Detects Bitcoin Wallet Import Format private keys
+    severity: critical
+    type: regex
+    pattern: |
+      [5KL][1-9A-HJ-NP-Za-km-z]{50,51}
+    tags:
+      - crypto
+      - bitcoin
+      - private-key
+    verification:
+      type: bitcoin
+      action: validate-wif
+
+  # Solana Private Keys
+  - id: solana-private-key
+    name: Solana Private Key
+    description: Detects Solana private keys (base58 encoded)
+    severity: critical
+    type: regex
+    pattern: |
+      [1-9A-HJ-NP-Za-km-z]{88}
+    tags:
+      - crypto
+      - solana
+      - private-key
+    verification:
+      type: solana
+      action: validate-keypair
+
+  # BIP39 Mnemonic Phrases
+  - id: bip39-mnemonic
+    name: BIP39 Mnemonic Phrase
+    description: Detects BIP39 mnemonic phrases (12 or 24 words)
+    severity: critical
+    type: entropy
+    entropy_threshold: 4.5
+    min_word_length: 3
+    max_word_length: 8
+    min_words: 12
+    max_words: 24
+    wordlist: bip39
+    tags:
+      - crypto
+      - mnemonic
+      - seed-phrase
+    verification:
+      type: bip39
+      action: validate-checksum
+      generate_addresses:
+        - ethereum
+        - bitcoin
+        - solana
+
+  # Credit Card Numbers
+  - id: credit-card-number
+    name: Credit Card Number
+    description: Detects credit card numbers (Visa, MasterCard, Amex, Discover)
+    severity: high
+    type: regex
+    pattern: |
+      \b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|3[0-9]{13}|6(?:011|5[0-9]{2})[0-9]{12})\b
+    tags:
+      - pii
+      - pci
+      - financial
+      - credit-card
+    verification:
+      type: luhn
+      action: validate-checksum
+
+  # Credit Card CVV
+  - id: credit-card-cvv
+    name: Credit Card CVV
+    description: Detects credit card verification values
+    severity: critical
+    type: regex
+    pattern: |
+      \b(?:cvv|cvc|cid)\s*[:=]?\s*[0-9]{3,4}\b
+    tags:
+      - pii
+      - pci
+      - financial
+      - cvv
+
+  # Russian INN
+  - id: russian-inn
+    name: Russian INN
+    description: Detects Russian Individual Taxpayer Numbers
+    severity: medium
+    type: regex
+    pattern: |
+      \b(?:[0-9]{10}|[0-9]{12})\b
+    tags:
+      - pii
+      - government-id
+      - russian
+    verification:
+      type: inn
+      action: validate-checksum
+
+  # Russian SNILS
+  - id: russian-snils
+    name: Russian SNILS
+    description: Detects Russian Insurance Account Numbers
+    severity: high
+    type: regex
+    pattern: |
+      \b\d{3}-\d{3}-\d{3}\s\d{2}\b
+    tags:
+      - pii
+      - government-id
+      - russian
+    verification:
+      type: snils
+      action: validate-checksum
+
+  # IBAN Bank Accounts
+  - id: iban
+    name: IBAN Bank Account
+    description: Detects International Bank Account Numbers
+    severity: high
+    type: regex
+    pattern: |
+      \b[A-Z]{2}[0-9]{2}[A-Z0-9]{4}[0-9]{7}([A-Z0-9]?){0,16}\b
+    tags:
+      - pii
+      - financial
+      - bank-account
+
+  # Email Addresses
+  - id: email-address
+    name: Email Address
+    description: Detects email addresses
+    severity: medium
+    type: regex
+    pattern: |
+      \b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b
+    tags:
+      - pii
+      - contact
+    verification:
+      type: email
+      action: validate-format
+
+  # Phone Numbers
+  - id: phone-number
+    name: Phone Number
+    description: Detects international phone numbers
+    severity: medium
+    type: regex
+    pattern: |
+      \+?\d{1,3}[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}
+    tags:
+      - pii
+      - contact
+
+  # SSH Private Keys
+  - id: ssh-private-key
+    name: SSH Private Key
+    description: Detects SSH private key headers
+    severity: high
+    type: regex
+    pattern: |
+      -----BEGIN [A-Z ]+ PRIVATE KEY-----
+    tags:
+      - credentials
+      - ssh
+      - private-key
+
+  # JWT Tokens
+  - id: jwt-token
+    name: JWT Token
+    description: Detects JSON Web Tokens
+    severity: medium
+    type: regex
+    pattern: |
+      \beyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\b
+    tags:
+      - credentials
+      - jwt
+      - token
+
+  # API Keys (Generic)
+  - id: api-key-generic
+    name: Generic API Key
+    description: Detects generic API keys (high entropy strings)
+    severity: medium
+    type: entropy
+    entropy_threshold: 4.5
+    min_length: 32
+    tags:
+      - credentials
+      - api-key
+
+# Global configuration
+global:
+  # Maximum file size to scan (in bytes)
+  max_file_size: 10485760  # 10MB
+  
+  # File extensions to scan
+  include_extensions:
+    - .py
+    - .js
+    - .ts
+    - .java
+    - .go
+    - .rb
+    - .php
+    - .cs
+    - .cpp
+    - .c
+    - .h
+    - .sh
+    - .bat
+    - .ps1
+    - .yml
+    - .yaml
+    - .json
+    - .xml
+    - .conf
+    - .config
+    - .env
+    - .txt
+    - .log
+    - .sql
+    - .db
+    - .backup
+    - .dump
+    - .pem
+    - .key
+    - .p12
+    - .pfx
+
+  # Directories to exclude
+  exclude_paths:
+    - node_modules
+    - vendor
+    - .git
+    - .svn
+    - test
+    - tests
+    - spec
+    - example
+    - examples
+    - demo
+    - sample
+    - tmp
+    - temp
+    - cache
+
+  # File patterns to exclude
+  exclude_patterns:
+    - "*.log"
+    - "*.tmp"
+    - "*.bak"
+    - "*.old"
+    - "*test*"
+    - "*demo*"
+    - "*example*"
+    - "*sample*"
+
+# Verification settings
+verification:
+  # External API endpoints for validation
+  apis:
+    etherscan:
+      url: "https://api.etherscan.io/api"
+      api_key_env: "ETHERSCAN_API_KEY"
+    
+    blockchain_info:
+      url: "https://blockchain.info/q"
+    
+    chainalysis:
+      url: "https://api.chainalysis.com"
+      api_key_env: "CHAINALYSIS_API_KEY"
+
+# Notification settings
+notifications:
+  # Enable notifications for critical findings
+  critical_findings:
+    enabled: true
+    channels:
+      - email
+      - slack
+      - webhook
+  
+  # Rate limiting (notifications per hour)
+  rate_limit: 10
+
+# Reporting settings
+reporting:
+  # Include additional context in reports
+  include_context: true
+  context_lines: 3
+  
+  # Include verification results
+  include_verification: true
+  
+  # Export formats
+  export_formats:
+    - json
+    - html
+    - csv
+    - sarif
